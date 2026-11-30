@@ -5,6 +5,7 @@ import IssueFilter from "./components/IssueFilter";
 import IssueForm from "./components/IssueForm";
 import { getIssues, createIssue, resolveIssueById } from "./api/issues";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
+import ThemeDemo from "./components/ThemeDemo";
 
 
 function App() {
@@ -104,6 +105,7 @@ function App() {
   return (
     <main>
       <h1>Issue Tracker</h1>
+      <ThemeDemo/>
       <p>
         {isOnline ? "✅ Online" : "❌ Disconnected"}
       </p>
