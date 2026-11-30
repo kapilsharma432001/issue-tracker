@@ -4,6 +4,7 @@ import IssueCard from "./components/IssueCard";
 import IssueFilter from "./components/IssueFilter";
 import IssueForm from "./components/IssueForm";
 import { getIssues, createIssue, resolveIssueById } from "./api/issues";
+import { useOnlineStatus } from "./hooks/useOnlineStatus";
 
 
 function App() {
@@ -19,6 +20,9 @@ function App() {
 
   const [resolvingId, setResolvingId] = useState<number | null>(null);
   const [resolveError, setResolveError] = useState("");
+
+  const isOnline = useOnlineStatus();
+
 
   useEffect(() => {
     let ignore = false;
@@ -100,6 +104,9 @@ function App() {
   return (
     <main>
       <h1>Issue Tracker</h1>
+      <p>
+        {isOnline ? "✅ Online" : "❌ Disconnected"}
+      </p>
       <div>
         <IssueFilter filter = {filter} onFilterChange={setFilter}/>
       </div>
