@@ -11,7 +11,7 @@ function IssueCard({issue, onResolve, resolvingId}: IssueCardProps) {
     return (
         <div>
             <h3>
-                <Link to={`issues/${issue.id}`}>
+                <Link to={`/issues/${issue.id}`}>
                     {issue.title}
                 </Link>
             </h3>

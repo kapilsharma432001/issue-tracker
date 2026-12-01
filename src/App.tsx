@@ -6,6 +6,7 @@ import IssueForm from "./components/IssueForm";
 import { getIssues, createIssue, resolveIssueById } from "./api/issues";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import ThemeDemo from "./components/ThemeDemo";
+import { useNavigate } from "react-router";
 
 
 function App() {
@@ -23,6 +24,7 @@ function App() {
   const [resolveError, setResolveError] = useState("");
 
   const isOnline = useOnlineStatus();
+  const navigate = useNavigate();
 
 
   useEffect(() => {
@@ -96,6 +98,7 @@ function App() {
       setIssues(prev => [...prev, newIssue]);
       setNewTitle("");
       setFilter("all");
+      navigate(`/issues/${newIssue.id}`);
     } catch {
       setAddError("Could not create issue, please try again !!");
     } finally {
