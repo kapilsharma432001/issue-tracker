@@ -1,4 +1,5 @@
 import type { Issue } from "../types/issue";
+import { Link } from "react-router";
 
 interface IssueCardProps{
     issue: Issue;
@@ -9,7 +10,11 @@ interface IssueCardProps{
 function IssueCard({issue, onResolve, resolvingId}: IssueCardProps) {
     return (
         <div>
-            <h3>{issue.title}</h3>
+            <h3>
+                <Link to={`issues/${issue.id}`}>
+                    {issue.title}
+                </Link>
+            </h3>
             <p>Status: {issue.status}</p>
 
             {issue.status === "open" ? 

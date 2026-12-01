@@ -13,6 +13,17 @@ export async function getIssues(): Promise<Issue[]> {
     return response.json();
 }
 
+// GET - get issue by 'id'
+export async function getIssueById(id: number): Promise<Issue> {
+    const response = await fetch(`${API_URL}/issues/${id}`)
+
+    if(!response.ok){
+        throw new Error("Failed to fetch issue");
+    }
+
+    return response.json();
+}
+
 // POST - Create an issue
 export async function createIssue(title: string): Promise<Issue> {
     const response = await fetch(`${API_URL}/issues`, {
