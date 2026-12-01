@@ -67,3 +67,11 @@ def update_issue(issue_id: int, payload: IssueUpdate):
 
     raise HTTPException(status_code=404, detail="Issue not found")
 
+@app.get("/issues/{issue_id}", response_model = Issue)
+def get_issue(issue_id: int):
+    for issue in issues:
+        if issue.id == issue_id:
+            return issue
+
+    raise HTTPException(status_code=404, detail="Issue not found")
+

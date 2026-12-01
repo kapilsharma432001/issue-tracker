@@ -3,7 +3,7 @@ function About() {
         <main>
             <h1>About</h1>
             <p>
-                This issue tracker is built uisng React, TypeScript and FastAPI.
+                This issue tracker is built using React, TypeScript and FastAPI.
             </p>
         </main>
     )
