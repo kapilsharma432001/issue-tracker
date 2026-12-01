@@ -33,6 +33,7 @@ function IssueDetails(){
                 }
             }
 
+
             loadIssue();
 
             return () => {
