@@ -1,6 +1,6 @@
 import type { Issue } from "../types/issue";
 
-const API_URL = "http://localhost:8000";
+const API_URL = import.meta.env.VITE_API_URL;
 
 // GET - fetch all issues
 export async function getIssues(): Promise<Issue[]> {
