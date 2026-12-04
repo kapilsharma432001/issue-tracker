@@ -12,6 +12,7 @@ import ProtectedRoute from "./components/ProtectedRoute.tsx";
 // eslint-disable-next-line react-refresh/only-export-components -- AppRouter is local to this entry file.
 function AppRouter(){
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+
   return (
     <BrowserRouter>
         <nav>
@@ -20,7 +21,7 @@ function AppRouter(){
           <Link to="/about">About</Link>
           {
             isLoggedIn ? <button onClick={() => setIsLoggedIn(false)}>Logout</button>: (
-              <Link to="/login">Login</Link>
+              <Link to="/login"> Login</Link>
             )
           }
         </nav>
