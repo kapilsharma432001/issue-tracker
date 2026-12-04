@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from auth import router as auth_router
 
 
 app = FastAPI()
@@ -13,6 +14,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-type"],
 )
+app.include_router(auth_router)
 
 class Issue(BaseModel):
     id: int
