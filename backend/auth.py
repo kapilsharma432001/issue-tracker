@@ -116,3 +116,25 @@ def get_me(current_user: User = Depends(get_current_user)):
         id = current_user.id,
         email= current_user.email
     )
+
+@router.post("/logout", status_code=204)
+def logout(
+    response: Response,
+    session_token: str | None = Cookie(default=None, alias="session"),
+    db: Session = Depends(get_db),
+) -> None:
+    if session_token:
+        token_hash = sha256(session_token.encode()).hexdigest()
+        session = db.get(UserSession, token_hash)
+
+        if session and session.revoked_at is None:
+            session.revoked_at = datetime.now(timezone.utc)
+            db.commit()
+
+    response.delete_cookie(
+        key = "session",
+        path="/",
+        httponly=True,
+        secure=os.getenv("APP_ENV") != "local",
+        samesite="lax"
+    )
