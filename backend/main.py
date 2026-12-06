@@ -1,9 +1,9 @@
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from auth import router as auth_router
+from auth import router as auth_router, get_current_user
 
 
 app = FastAPI()
@@ -35,11 +35,11 @@ issues = [
 ]
 
 
-@app.get("/issues", response_model=list[Issue])
+@app.get("/issues", response_model=list[Issue], dependencies=[Depends(get_current_user)])
 def get_issues():
     return issues
 
-@app.post("/issues", response_model=Issue, status_code=201)
+@app.post("/issues", response_model=Issue, status_code=201, dependencies=[Depends(get_current_user)])
 def create_issue(payload: IssueCreate):
     title = payload.title.strip()
 
@@ -58,7 +58,7 @@ def create_issue(payload: IssueCreate):
     return new_issue
 
 
-@app.patch("/issues/{issue_id}", response_model=Issue)
+@app.patch("/issues/{issue_id}", response_model=Issue, dependencies=[Depends(get_current_user)])
 def update_issue(issue_id: int, payload: IssueUpdate):
     # print("Recieved payload: ", payload)
     # print("Received issue id: ", issue_id)
@@ -70,7 +70,7 @@ def update_issue(issue_id: int, payload: IssueUpdate):
 
     raise HTTPException(status_code=404, detail="Issue not found")
 
-@app.get("/issues/{issue_id}", response_model = Issue)
+@app.get("/issues/{issue_id}", response_model = Issue, dependencies=[Depends(get_current_user)])
 def get_issue(issue_id: int):
     for issue in issues:
         if issue.id == issue_id:
