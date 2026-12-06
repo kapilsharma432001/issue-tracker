@@ -2,7 +2,7 @@ import os
 import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Cookie
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -88,3 +88,31 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     )
 
     return UserResponse(id=user.id, email=user.email)
+
+def get_current_user(session_token: str | None = Cookie(default=None, alias="session"), db: Session = Depends(get_db),) -> User:
+    if not session_token:
+        raise HTTPException(401, "Not authenticated")
+
+    token_hash = sha256(session_token.encode()).hexdigest()
+
+    user_session = db.scalar((select(UserSession).where(UserSession.token_hash == token_hash)))
+
+    if ( not user_session 
+        or user_session.revoked_at is not None
+        or user_session.expires_at<=datetime.now(timezone.utc)):
+        raise HTTPException(401, "Invalid or expired session")
+
+    user = db.get(User, user_session.user_id)
+
+    if not user or not user.is_active:
+        raise HTTPException(401, "User account is inactive or unavailable")
+
+    return user
+
+
+@router.get("/me", response_model=UserResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    return UserResponse(
+        id = current_user.id,
+        email= current_user.email
+    )
