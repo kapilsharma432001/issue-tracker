@@ -23,3 +23,10 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), nullable=False )
     created_at: Mapped[datetime] = mapped_column( DateTime(timezone=True), server_default=func.now(), nullable=False )
     revoked_at: Mapped[datetime | None] = mapped_column( DateTime(timezone=True), nullable=True )
+
+class Issue(Base):
+    __tablename__ = "issues"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True,)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), default="open", nullable=False)

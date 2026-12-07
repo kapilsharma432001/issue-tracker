@@ -1,10 +1,16 @@
 from typing import Literal
+from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from auth import router as auth_router, get_current_user
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from auth import get_current_user, router as auth_router
+from db import get_db
+from models import Issue as IssueModel, User
 
 app = FastAPI()
 
@@ -17,64 +23,66 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 
-class Issue(BaseModel):
+class IssueResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     title: str
     status: Literal["open", "resolved"]
 
 class IssueCreate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=255)
 
 class IssueUpdate(BaseModel):
     status: Literal["open", "resolved"]
 
-issues = [
-    Issue(id=1, title="Login bug", status="open"),
-    Issue(id=2, title="Dashboard Error", status="resolved"),
-    Issue(id=3, title="API Timeout", status="open")
-]
+
+def find_own_issue(db: Session, issue_id: int, user_id: UUID) -> IssueModel:
+    issue = db.scalar(select(IssueModel).where(IssueModel.id == issue_id, IssueModel.owner_id == user_id,))
+    if issue is None:
+        raise HTTPException(404, "Issue not found")
+
+    return issue
 
 
-@app.get("/issues", response_model=list[Issue], dependencies=[Depends(get_current_user)])
-def get_issues():
-    return issues
+@app.get("/issues", response_model=list[IssueResponse])
+def get_issues(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return db.scalars(
+        select(IssueModel)
+        .where(IssueModel.owner_id == current_user.id)
+        .order_by(IssueModel.id)
+    ).all()
 
-@app.post("/issues", response_model=Issue, status_code=201, dependencies=[Depends(get_current_user)])
-def create_issue(payload: IssueCreate):
+@app.post("/issues", response_model=IssueResponse, status_code=201)
+def create_issue(payload: IssueCreate, db: Session = Depends(get_db) ,current_user: User =Depends(get_current_user)):
     title = payload.title.strip()
 
     if not title:
         raise HTTPException(status_code=400, detail="Title is required")
 
-    next_id = max((issue.id for issue in issues), default=0) + 1
-
-    new_issue = Issue(
-        id = next_id,
+    issue = IssueModel(
         title=title,
-        status="open"
+        status="open",
+        owner_id = current_user.id
     )
+    db.add(issue)
+    db.commit()
+    db.refresh(issue)
 
-    issues.append(new_issue)
-    return new_issue
+    return issue
 
 
-@app.patch("/issues/{issue_id}", response_model=Issue, dependencies=[Depends(get_current_user)])
-def update_issue(issue_id: int, payload: IssueUpdate):
-    # print("Recieved payload: ", payload)
-    # print("Received issue id: ", issue_id)
-    # print("===========")
-    for issue in issues:
-        if issue.id == issue_id:
-            issue.status = payload.status
-            return issue
+@app.patch("/issues/{issue_id}", response_model=IssueResponse)
+def update_issue(issue_id: int, payload: IssueUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    issue = find_own_issue(db, issue_id, current_user.id)
+    issue.status = payload.status
 
-    raise HTTPException(status_code=404, detail="Issue not found")
+    db.commit()
+    db.refresh(issue)
 
-@app.get("/issues/{issue_id}", response_model = Issue, dependencies=[Depends(get_current_user)])
-def get_issue(issue_id: int):
-    for issue in issues:
-        if issue.id == issue_id:
-            return issue
+    return issue
 
-    raise HTTPException(status_code=404, detail="Issue not found")
+@app.get("/issues/{issue_id}", response_model = IssueResponse)
+def get_issue(issue_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return find_own_issue(db, issue_id, current_user.id)
 
