@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
 
+from csrf import create_csrf_token, verify_csrf
 from db import get_db
 from models import User, UserSession
 from security import hash_password, verify_password
@@ -117,7 +118,7 @@ def get_me(current_user: User = Depends(get_current_user)):
         email= current_user.email
     )
 
-@router.post("/logout", status_code=204)
+@router.post("/logout", status_code=204, dependencies=[Depends(verify_csrf)])
 def logout(
     response: Response,
     session_token: str | None = Cookie(default=None, alias="session"),
@@ -138,3 +139,15 @@ def logout(
         secure=os.getenv("APP_ENV") != "local",
         samesite="lax"
     )
+
+@router.get("/csrf")
+def get_csrf(response: Response,
+             current_user: User = Depends(get_current_user),
+             session_token: str | None = Cookie(default=None, alias="session")):
+    if not session_token:
+        raise HTTPException(401, "Not autenticated")
+
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "csrf_token": create_csrf_token(session_token)
+    }
