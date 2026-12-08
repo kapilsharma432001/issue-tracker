@@ -1,19 +1,40 @@
+import os
 from typing import Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from auth import router as auth_router, get_current_user
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from auth import get_current_user, router as auth_router
 from db import get_db
 from models import Issue as IssueModel, User
+from csrf import verify_csrf
 
 app = FastAPI()
 
+trusted_origins = {
+    os.environ["FRONTEND_ORIGIN"],
+    os.environ["API_ORIGIN"],
+}
+
+@app.middleware("http")
+async def check_request_origin(request: Request, call_next):
+    if request.method in {"POST", "PATCH", "DELETE", "PUT"}:
+        origin = request.headers.get("origin")
+
+        if origin not in trusted_origins:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Untrusted request origin"}
+            )
+
+    return await call_next(request)
+
+    
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -53,7 +74,7 @@ def get_issues(db: Session = Depends(get_db), current_user: User = Depends(get_c
         .order_by(IssueModel.id)
     ).all()
 
-@app.post("/issues", response_model=IssueResponse, status_code=201)
+@app.post("/issues", response_model=IssueResponse, status_code=201, dependencies=[Depends(verify_csrf)])
 def create_issue(payload: IssueCreate, db: Session = Depends(get_db) ,current_user: User =Depends(get_current_user)):
     title = payload.title.strip()
 
@@ -72,7 +93,7 @@ def create_issue(payload: IssueCreate, db: Session = Depends(get_db) ,current_us
     return issue
 
 
-@app.patch("/issues/{issue_id}", response_model=IssueResponse)
+@app.patch("/issues/{issue_id}", response_model=IssueResponse, dependencies=[Depends(verify_csrf)])
 def update_issue(issue_id: int, payload: IssueUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     issue = find_own_issue(db, issue_id, current_user.id)
     issue.status = payload.status
