@@ -37,10 +37,10 @@ async def check_request_origin(request: Request, call_next):
     
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[os.environ["FRONTEND_ORIGIN"]],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Content-type"],
+    allow_headers=["Content-type", "X-CSRF-Token"],
 )
 app.include_router(auth_router)
 

@@ -21,6 +21,6 @@ def verify_csrf(session_token: str | None = Cookie(default=None, alias="session"
         return
 
     expected_token = create_csrf_token(session_token)
-    if not csrf_token or not hmac.compare_digest(csrf_token, expected_token):
+    if not csrf_token or not hmac.compare_digest(csrf_token.encode(), expected_token.encode()):
         raise HTTPException(403, "Invalid CSRF token")
     
