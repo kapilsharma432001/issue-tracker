@@ -7,6 +7,7 @@ import { getIssues, createIssue, resolveIssueById } from "./api/issues";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import ThemeDemo from "./components/ThemeDemo";
 import { useNavigate } from "react-router";
+import CounterDemo from "./components/CounterDemo";
 
 
 function App() {
@@ -109,6 +110,7 @@ function App() {
     <main>
       <h1>Issue Tracker</h1>
       <ThemeDemo/>
+      <CounterDemo/>
       <p>
         {isOnline ? "✅ Online" : "❌ Disconnected"}
       </p>
