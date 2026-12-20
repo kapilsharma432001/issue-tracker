@@ -1,13 +1,16 @@
-import type { ReactNode } from "react";
+
+import { useContext, type ReactNode } from "react";
 import { Navigate } from "react-router";
+import { UserContext } from "../session";
 
 interface ProtectedRouteProps{
-    isLoggedIn: boolean;
     children: ReactNode;
 }
 
-function ProtectedRoute({isLoggedIn, children}: ProtectedRouteProps){
-    if (!isLoggedIn){
+function ProtectedRoute({children}: ProtectedRouteProps){
+    const user = useContext(UserContext);
+
+    if (!user){
         return <Navigate to = "/login" replace/>
     }
 

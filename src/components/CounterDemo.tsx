@@ -31,7 +31,7 @@ export default function CounterDemo() {
     <>
       <h2>Count: {count}</h2>
 
-      {/* dispatch - informs the client about an action that occurred, 
+      {/* dispatch - informs the React about an action that occurred, 
         then the reducer determines how the state should change */}
 
       <button onClick={() => dispatch({ type: "decrement", amount: 1 })}>
