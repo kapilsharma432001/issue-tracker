@@ -1,0 +1,31 @@
+import { createContext } from "react";
+
+export interface User {
+    id: string;
+    email: string;
+}
+
+export const UserContext = createContext<User | null>(null);
+
+export type Session = {status: "guest"} | {status: "signedIn"; user: User};
+
+type Action = {type: "signedIn"; user: User} | {type: "signedOut"}
+
+export function sessionReducer(state: Session, action: Action): Session {
+    switch(action.type){
+        case "signedIn":
+            return {
+                status: "signedIn",
+                user: action.user
+            }
+        
+        case "signedOut":
+            return {
+                status: "guest"
+            }
+        
+        default:
+            return state; 
+    }
+
+}
