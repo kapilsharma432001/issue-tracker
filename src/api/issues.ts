@@ -4,7 +4,9 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 // GET - fetch all issues
 export async function getIssues(): Promise<Issue[]> {
-    const response = await fetch(`${API_URL}/issues`)
+    const response = await fetch(`${API_URL}/issues`, {
+        credentials: "include"
+    })
 
     if(!response.ok){
         throw new Error("Failed to fetch issues");
@@ -15,7 +17,9 @@ export async function getIssues(): Promise<Issue[]> {
 
 // GET - get issue by 'id'
 export async function getIssueById(id: number): Promise<Issue> {
-    const response = await fetch(`${API_URL}/issues/${id}`)
+    const response = await fetch(`${API_URL}/issues/${id}`, {
+        credentials: "include"
+    })
 
     if(!response.ok){
         throw new Error("Failed to fetch issue");
@@ -28,6 +32,7 @@ export async function getIssueById(id: number): Promise<Issue> {
 export async function createIssue(title: string): Promise<Issue> {
     const response = await fetch(`${API_URL}/issues`, {
         method: "POST",
+        credentials: "include",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({title})
     });
@@ -44,6 +49,7 @@ export async function createIssue(title: string): Promise<Issue> {
 export async function resolveIssueById(id: number): Promise<Issue> {
     const response = await fetch(`${API_URL}/issues/${id}`, {
         method: "PATCH",
+        credentials: "include",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({status: "resolved"})
     })

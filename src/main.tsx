@@ -1,5 +1,4 @@
 import { StrictMode, useReducer } from "react";
-import { sessionReducer, UserContext } from "./session.ts";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
@@ -9,6 +8,8 @@ import IssueDetails from "./pages/IssueDetails.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Login from "./pages/Login.tsx";
 import ProtectedRoute from "./components/ProtectedRoute.tsx";
+import { sessionReducer, UserContext, type User } from "./session.ts";
+import { logout } from "./api/auth.ts";
 
 // eslint-disable-next-line react-refresh/only-export-components -- AppRouter is local to this entry file.
 function AppRouter() {
@@ -16,18 +17,20 @@ function AppRouter() {
 
   const user = session.status === "signedIn" ? session.user : null;
 
-  function handleLogin() {
+  function handleLogin(user: User) {
     dispatch({
       type: "signedIn",
-      user: {
-        id: "123",
-        email: "kapil@example.com",
-      },
-    });
+      user: user
+    })
   }
 
-  function handleLogout() {
-    dispatch({ type: "signedOut" });
+  async function handleLogout() {
+    try {
+      await logout();
+      dispatch({ type: "signedOut" });
+    }catch {
+      alert("Logout failed. Please try again.")
+    }
   }
 
   return (
