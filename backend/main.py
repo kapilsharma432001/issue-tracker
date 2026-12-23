@@ -40,7 +40,7 @@ app.add_middleware(
     allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Content-type"],
+    allow_headers=["Content-type", "X-CSRF-Token"],
 )
 app.include_router(auth_router)
 
