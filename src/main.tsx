@@ -1,4 +1,4 @@
-import { StrictMode, useReducer } from "react";
+import { StrictMode, useEffect, useReducer } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
@@ -9,30 +9,73 @@ import NotFound from "./pages/NotFound.tsx";
 import Login from "./pages/Login.tsx";
 import ProtectedRoute from "./components/ProtectedRoute.tsx";
 import { sessionReducer, UserContext, type User } from "./session.ts";
-import { logout } from "./api/auth.ts";
+import { getCurrentUser, logout } from "./api/auth.ts";
 
 // eslint-disable-next-line react-refresh/only-export-components -- AppRouter is local to this entry file.
 function AppRouter() {
-  const [session, dispatch] = useReducer(sessionReducer, { status: "guest" });
+  const [session, dispatch] = useReducer(sessionReducer, {
+    status: "checking",
+  });
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function restoreSession() {
+      try {
+        const user = await getCurrentUser();
+
+        if (ignore) return;
+
+        if (user) {
+          dispatch({ type: "signedIn", user });
+        } else {
+          dispatch({ type: "signedOut" });
+        }
+      } catch {
+        if (!ignore) {
+          dispatch({ type: "failed" });
+        }
+      }
+    }
+
+    restoreSession();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const user = session.status === "signedIn" ? session.user : null;
 
   function handleLogin(user: User) {
     dispatch({
       type: "signedIn",
-      user: user
-    })
+      user: user,
+    });
   }
 
   async function handleLogout() {
     try {
       await logout();
       dispatch({ type: "signedOut" });
-    }catch {
-      alert("Logout failed. Please try again.")
+    } catch {
+      alert("Logout failed. Please try again.");
     }
   }
 
+  if (session.status === "checking") {
+    return <p>Checking your session...</p>;
+  }
+
+  if (session.status === "error") {
+    return (
+      <div>
+        <p>Unable to verify your session...</p>
+
+        <button onClick={() => window.location.reload()}>Try again</button>
+      </div>
+    );
+  }
   return (
     <BrowserRouter>
       <UserContext.Provider value={user}>
@@ -44,17 +87,13 @@ function AppRouter() {
 
           {user ? (
             <button onClick={handleLogout}>Logout {user.email}</button>
-          ): (
+          ) : (
             <Link to="/login">Login</Link>
           )}
-
         </nav>
 
         <Routes>
-          <Route
-            path="/login"
-            element={<Login onLogin={handleLogin} />}
-          />
+          <Route path="/login" element={<Login onLogin={handleLogin} />} />
           <Route
             path="/"
             element={
