@@ -1,6 +1,20 @@
 import type { Issue } from "../types/issue";
+import { getCsrfToken } from "./auth";
 
 const API_URL = import.meta.env.VITE_API_URL;
+
+async function issueHeaders() {
+    const token = await getCsrfToken();
+
+    if (token === null){
+        throw new Error("Please log in again.")
+    }
+
+    return {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": token
+    };
+}
 
 // GET - fetch all issues
 export async function getIssues(): Promise<Issue[]> {
@@ -33,7 +47,7 @@ export async function createIssue(title: string): Promise<Issue> {
     const response = await fetch(`${API_URL}/issues`, {
         method: "POST",
         credentials: "include",
-        headers: {"Content-Type": "application/json"},
+        headers: await issueHeaders(),
         body: JSON.stringify({title})
     });
 
@@ -50,7 +64,7 @@ export async function resolveIssueById(id: number): Promise<Issue> {
     const response = await fetch(`${API_URL}/issues/${id}`, {
         method: "PATCH",
         credentials: "include",
-        headers: {"Content-Type": "application/json"},
+        headers: await issueHeaders(),
         body: JSON.stringify({status: "resolved"})
     })
 
