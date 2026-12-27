@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, useEffect, useReducer } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
@@ -10,6 +11,8 @@ import Login from "./pages/Login.tsx";
 import ProtectedRoute from "./components/ProtectedRoute.tsx";
 import { sessionReducer, UserContext, type User } from "./session.ts";
 import { getCurrentUser, logout } from "./api/auth.ts";
+
+const queryClient = new QueryClient();
 
 // eslint-disable-next-line react-refresh/only-export-components -- AppRouter is local to this entry file.
 function AppRouter() {
@@ -57,6 +60,8 @@ function AppRouter() {
   async function handleLogout() {
     try {
       await logout();
+
+      queryClient.clear();
       dispatch({ type: "signedOut" });
     } catch {
       alert("Logout failed. Please try again.");
@@ -120,6 +125,8 @@ function AppRouter() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AppRouter />
+    <QueryClientProvider client={queryClient}>
+      <AppRouter />
+    </QueryClientProvider>
   </StrictMode>,
 );

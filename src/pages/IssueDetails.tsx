@@ -1,62 +1,49 @@
-import { useEffect, useState } from "react";
+import { useContext } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { getIssueById } from "../api/issues";
-import type { Issue } from "../types/issue";
+import { UserContext } from "../session";
 
-function IssueDetails(){
-    const { id } = useParams();
+function IssueDetails() {
+  const { id } = useParams();
+  const user = useContext(UserContext);
 
-    const [issue, setIssue] = useState<Issue | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+  const issueId = Number(id);
 
-    useEffect(() => {
-            let ignore = false;
+  const validId = Number.isSafeInteger(issueId) && issueId > 0;
 
-            async function loadIssue(){
-                try{
-                    const issueId = Number(id);
-                    
-                    if(!id || !Number.isInteger(issueId) || issueId<=0){
-                        throw new Error("Invalid issue ID");
-                    }
+  const {
+    data: issue,
+    isPending,
+    isError,
+  } = useQuery({
+    queryKey: ["issue", user?.id, issueId],
+    queryFn: () => getIssueById(issueId),
+    enabled: validId && !!user,
+    staleTime: 30_000,
+    retry: false,
+  });
 
-                    const data = await getIssueById(issueId);
+  if (!validId) {
+    return <p>Invalid issue id</p>;
+  }
 
-                    if(!ignore) setIssue(data);
-                }catch{
-                    if(!ignore){
-                        setError("Could not load issue");
-                    }
-                }finally{
-                    if(!ignore) setLoading(false);
-                }
-            }
+  if (isPending) {
+    return <p>Loading issue...</p>;
+  }
 
+  if (isError) {
+    return <p>Could not load issue</p>;
+  }
 
-            loadIssue();
-
-            return () => {
-                ignore = true;
-            }
-    }, [id]);
-
-    return (
-        <main>
-            <Link to = "/">Back to Issues</Link>
-
-            {loading && <p>Loading issue...</p>}
-            {error && <p role = "alert">{error}</p>}
-
-            {!loading && !error &&issue &&(
-                <div>
-                    <h1>{issue.title}</h1>
-                    <p>ID: {issue.id}</p>
-                    <p>Status: {issue.status}</p>
-                </div>
-            )}
-        </main>
-    )
+  return (
+    <main>
+      <Link to="/">Back to Issues</Link>
+      <h1>{issue.title}</h1>
+      <p>ID: {issue.id}</p>
+      <p>Status: {issue.status}</p>
+    </main>
+  );
 }
 
 export default IssueDetails;

@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent, useContext } from "react";
 import type { Issue, IssueFilter as FilterType} from "./types/issue";
 import IssueCard from "./components/IssueCard";
 import IssueFilter from "./components/IssueFilter";
@@ -8,6 +8,8 @@ import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import ThemeDemo from "./components/ThemeDemo";
 import { useNavigate } from "react-router";
 import CounterDemo from "./components/CounterDemo";
+import { useQueryClient } from "@tanstack/react-query";
+import { UserContext } from "./session";
 
 
 function App() {
@@ -26,6 +28,8 @@ function App() {
 
   const isOnline = useOnlineStatus();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const user = useContext(UserContext);
 
 
   useEffect(() => {
@@ -71,6 +75,10 @@ function App() {
 
     try {
       const updatedIssue = await resolveIssueById(id);
+      queryClient.setQueryData(
+        ["issue", user?.id, id],
+        updatedIssue
+      )
 
       setIssues((prev) =>
         prev.map((issue) => (issue.id === id ? updatedIssue : issue)),
