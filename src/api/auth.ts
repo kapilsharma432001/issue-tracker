@@ -2,6 +2,20 @@ import type { User } from "../session";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+
+export async function getCsrfToken(): Promise<string> {
+  const response = await fetch(`${API_URL}/auth/csrf`, {
+    credentials: "include"
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not get CSRF token");
+  }
+
+  const { csrf_token } = await response.json();
+  return csrf_token;
+}
+
 export async function getCurrentUser(): Promise<User | null> {
   const response = await fetch(`${API_URL}/auth/me`, {
     credentials: "include",
