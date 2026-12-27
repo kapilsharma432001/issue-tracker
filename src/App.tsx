@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent, useContext } from "react";
-import type { Issue, IssueFilter as FilterType} from "./types/issue";
+import type { Issue, IssueFilter as FilterType } from "./types/issue";
 import IssueCard from "./components/IssueCard";
 import IssueFilter from "./components/IssueFilter";
 import IssueForm from "./components/IssueForm";
@@ -8,53 +8,39 @@ import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import ThemeDemo from "./components/ThemeDemo";
 import { useNavigate } from "react-router";
 import CounterDemo from "./components/CounterDemo";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { UserContext } from "./session";
 
-
 function App() {
-  const [issues, setIssues] = useState<Issue[]>([]);
   const [filter, setFilter] = useState<FilterType>("all");
   const [newTitle, setNewTitle] = useState<string>("");
-
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [saving, setSaving] = useState(false);
-  const [addError, setAddError] = useState("");
-
-  const [resolvingId, setResolvingId] = useState<number | null>(null);
-  const [resolveError, setResolveError] = useState("");
 
   const isOnline = useOnlineStatus();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useContext(UserContext);
 
+  const isssuesKey = ["issues", user?.id];
 
-  useEffect(() => {
-    let ignore = false;
+  const {
+    data: issues = [],
+    isPending: loading,
+    error,
+  } = useQuery({
+    queryKey: isssuesKey,
+    queryFn: getIssues,
+    enabled: !!user,
+    staleTime: 30_000,
+    retry: false,
+  });
 
-    async function loadIssues() {
-      try {
-        const data = await getIssues();
-        if (!ignore) setIssues(data);
-      } catch (error) {
-        if (!ignore) {
-          setError(error instanceof Error ? error.message : "Unknown error");
-        }
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    }
+  async function updateIssuesCache(issue: Issue) {
+    queryClient.setQueryData(["issue", user?.id, issue.id], issue);
 
-    loadIssues();
-
-    // React's cleanup function, runs when component unmounts or effect needs to run again
-    return () => {
-      ignore = true;
-    };
-  }, []);
+    await queryClient.invalidateQueries({
+      queryKey: isssuesKey,
+    });
+  }
 
   const openCount = issues.filter((issue) => issue.status === "open").length;
   useEffect(() => {
@@ -67,67 +53,49 @@ function App() {
     (issue) => filter === "all" || issue.status === filter,
   );
 
-  async function resolveIssue(id: number): Promise<void> {
-    if (resolvingId !== null) return;
+  const createMutation = useMutation({
+    mutationFn: createIssue,
+    onSuccess: updateIssuesCache,
+  });
 
-    setResolvingId(id);
-    setResolveError("");
+  const resolveMutation = useMutation({
+    mutationFn: resolveIssueById,
+    onSuccess: updateIssuesCache,
+  });
 
-    try {
-      const updatedIssue = await resolveIssueById(id);
-      queryClient.setQueryData(
-        ["issue", user?.id, id],
-        updatedIssue
-      )
+  function resolveIssue(id: number) {
+    if (resolveMutation.isPending) return;
 
-      setIssues((prev) =>
-        prev.map((issue) => (issue.id === id ? updatedIssue : issue)),
-      );
-    } catch {
-      setResolveError("Could not resolve issue. Please try again !");
-    } finally {
-      setResolvingId(null);
-    }
+    resolveMutation.mutate(id);
   }
 
-  async function handleAddIssue(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  function handleAddIssue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const title = newTitle.trim();
-    if (!title || saving) return;
 
-    setSaving(true);
-    setAddError("");
+    if (!title || createMutation.isPending) return;
 
-    try {
-      const newIssue = await createIssue(title);
-
-      setIssues(prev => [...prev, newIssue]);
-      setNewTitle("");
-      setFilter("all");
-      navigate(`/issues/${newIssue.id}`);
-    } catch {
-      setAddError("Could not create issue, please try again !!");
-    } finally {
-      setSaving(false);
-    }
+    createMutation.mutate(title, {
+      onSuccess: (newIssue) => {
+        setNewTitle("");
+        setFilter("all");
+        navigate(`/issues/${newIssue.id}`);
+      },
+    });
   }
   return (
     <main>
       <h1>Issue Tracker</h1>
-      <ThemeDemo/>
-      <CounterDemo/>
-      <p>
-        {isOnline ? "✅ Online" : "❌ Disconnected"}
-      </p>
+      <ThemeDemo />
+      <CounterDemo />
+      <p>{isOnline ? "✅ Online" : "❌ Disconnected"}</p>
       <div>
-        <IssueFilter filter = {filter} onFilterChange={setFilter}/>
+        <IssueFilter filter={filter} onFilterChange={setFilter} />
       </div>
-      
+
       {loading && <p>Loading issues...</p>}
-      {error && <p>Error: {error} </p>}
+      {error && <p role="alert">{error.message}</p>}
       {!loading && !error && filteredIssues.length === 0 && (
         <p>No issues found.</p>
       )}
@@ -135,17 +103,30 @@ function App() {
       {!loading &&
         !error &&
         filteredIssues.map((issue) => (
-          <IssueCard key={issue.id} issue={issue} onResolve={resolveIssue} resolvingId={resolvingId} />
+          <IssueCard
+            key={issue.id}
+            issue={issue}
+            onResolve={resolveIssue}
+            resolvingId={
+              resolveMutation.isPending ? resolveMutation.variables : null
+            }
+          />
         ))}
-      
-      {resolveError && <p role="alert">{resolveError}</p>}
+
+      {resolveMutation.isError && (
+        <p role="alert">Could not resolve issue. Please try again.</p>
+      )}
 
       <IssueForm
         title={newTitle}
         onTitleChange={setNewTitle}
         onSubmit={handleAddIssue}
-        saving={saving}
-        error={addError}
+        saving={createMutation.isPending}
+        error={
+          createMutation.isError
+            ? "Could not create issue. Please try again."
+            : ""
+        }
       />
     </main>
   );
