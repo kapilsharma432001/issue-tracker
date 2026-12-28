@@ -11,7 +11,7 @@ export function useIssueMutations() {
   async function updateIssueCache(issue: Issue) {
     queryClient.setQueryData(["issue", user?.id, issue.id], issue);
 
-    queryClient.invalidateQueries({
+    await queryClient.invalidateQueries({
       queryKey: ["issues", user?.id],
     });
   }
