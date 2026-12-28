@@ -1,15 +1,14 @@
-import { useState, useEffect, type FormEvent, useContext } from "react";
-import type { Issue, IssueFilter as FilterType } from "./types/issue";
+import { useState, useEffect, type FormEvent } from "react";
+import type { IssueFilter as FilterType } from "./types/issue";
 import IssueCard from "./components/IssueCard";
 import IssueFilter from "./components/IssueFilter";
 import IssueForm from "./components/IssueForm";
-import { getIssues, createIssue, resolveIssueById } from "./api/issues";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import ThemeDemo from "./components/ThemeDemo";
 import { useNavigate } from "react-router";
 import CounterDemo from "./components/CounterDemo";
-import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
-import { UserContext } from "./session";
+import { useIssues } from "./hooks/useIssues";
+import { useIssueMutations } from "./hooks/useIssueMutation";
 
 function App() {
   const [filter, setFilter] = useState<FilterType>("all");
@@ -17,30 +16,16 @@ function App() {
 
   const isOnline = useOnlineStatus();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const user = useContext(UserContext);
-
-  const isssuesKey = ["issues", user?.id];
 
   const {
     data: issues = [],
     isPending: loading,
-    error,
-  } = useQuery({
-    queryKey: isssuesKey,
-    queryFn: getIssues,
-    enabled: !!user,
-    staleTime: 30_000,
-    retry: false,
-  });
+    error
+  } = useIssues();
 
-  async function updateIssuesCache(issue: Issue) {
-    queryClient.setQueryData(["issue", user?.id, issue.id], issue);
-
-    await queryClient.invalidateQueries({
-      queryKey: isssuesKey,
-    });
-  }
+  const {
+    createMutation, resolveMutation
+  } = useIssueMutations();
 
   const openCount = issues.filter((issue) => issue.status === "open").length;
   useEffect(() => {
@@ -52,16 +37,6 @@ function App() {
   const filteredIssues = issues.filter(
     (issue) => filter === "all" || issue.status === filter,
   );
-
-  const createMutation = useMutation({
-    mutationFn: createIssue,
-    onSuccess: updateIssuesCache,
-  });
-
-  const resolveMutation = useMutation({
-    mutationFn: resolveIssueById,
-    onSuccess: updateIssuesCache,
-  });
 
   function resolveIssue(id: number) {
     if (resolveMutation.isPending) return;
