@@ -11,6 +11,10 @@ import Login from "./pages/Login.tsx";
 import ProtectedRoute from "./components/ProtectedRoute.tsx";
 import { sessionReducer, UserContext, type User } from "./session.ts";
 import { getCurrentUser, logout } from "./api/auth.ts";
+import { Provider } from "react-redux";
+import { store } from "./store/store";
+import { useAppSelector, useAppDispatch } from "./store/hooks.ts";
+import { resetFilter } from "./store/preferenceSlice.ts";
 
 const queryClient = new QueryClient();
 
@@ -19,6 +23,11 @@ function AppRouter() {
   const [session, dispatch] = useReducer(sessionReducer, {
     status: "checking",
   });
+
+  const reduxDispatch = useAppDispatch();
+  const filter = useAppSelector(
+    state => state.preferences.filter
+  )
 
   useEffect(() => {
     let ignore = false;
@@ -62,6 +71,7 @@ function AppRouter() {
       await logout();
 
       queryClient.clear();
+      reduxDispatch(resetFilter());
       dispatch({ type: "signedOut" });
     } catch {
       alert("Logout failed. Please try again.");
@@ -85,6 +95,7 @@ function AppRouter() {
     <BrowserRouter>
       <UserContext.Provider value={user}>
         <nav>
+          {user && <span>Current Filter: {filter}</span>}
           <Link to="/">Issues</Link>
           {" | "}
           <Link to="/about">About</Link>
@@ -125,8 +136,10 @@ function AppRouter() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AppRouter />
-    </QueryClientProvider>
+    <Provider store={store}>
+      <QueryClientProvider client={queryClient}>
+        <AppRouter />
+      </QueryClientProvider>
+    </Provider>
   </StrictMode>,
 );
