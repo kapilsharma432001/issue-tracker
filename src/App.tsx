@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
-import type { IssueFilter as FilterType } from "./types/issue";
+import { useAppDispatch, useAppSelector } from "./store/hooks";
+import { setFilter, resetFilter } from "./store/preferenceSlice";
 import IssueCard from "./components/IssueCard";
 import IssueFilter from "./components/IssueFilter";
 import IssueForm from "./components/IssueForm";
@@ -11,11 +12,15 @@ import { useIssues } from "./hooks/useIssues";
 import { useIssueMutations } from "./hooks/useIssueMutation";
 
 function App() {
-  const [filter, setFilter] = useState<FilterType>("all");
   const [newTitle, setNewTitle] = useState<string>("");
 
   const isOnline = useOnlineStatus();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+
+  const filter = useAppSelector(
+    state => state.preferences.filter
+  )
 
   const {
     data: issues = [],
@@ -54,7 +59,7 @@ function App() {
     createMutation.mutate(title, {
       onSuccess: (newIssue) => {
         setNewTitle("");
-        setFilter("all");
+        dispatch(resetFilter());
         navigate(`/issues/${newIssue.id}`);
       },
     });
@@ -66,7 +71,7 @@ function App() {
       <CounterDemo />
       <p>{isOnline ? "✅ Online" : "❌ Disconnected"}</p>
       <div>
-        <IssueFilter filter={filter} onFilterChange={setFilter} />
+        <IssueFilter filter={filter} onFilterChange={value => dispatch(setFilter(value))} />
       </div>
 
       {loading && <p>Loading issues...</p>}
