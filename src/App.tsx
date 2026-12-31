@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useCallback, type FormEvent, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { setFilter, resetFilter } from "./store/preferenceSlice";
 import IssueCard from "./components/IssueCard";
@@ -10,13 +10,22 @@ import { useNavigate } from "react-router";
 import CounterDemo from "./components/CounterDemo";
 import { useIssues } from "./hooks/useIssues";
 import { useIssueMutations } from "./hooks/useIssueMutation";
+import type { IssueFilter as FilterType } from "./types/issue";
 
 function App() {
+  console.log("App rendered !!")
   const [newTitle, setNewTitle] = useState<string>("");
 
   const isOnline = useOnlineStatus();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+
+  const handleFilterChange = useCallback(
+    (value: FilterType) => {
+      dispatch(setFilter(value));
+    },
+    [dispatch]
+  )
 
   const filter = useAppSelector(
     state => state.preferences.filter
@@ -39,9 +48,14 @@ function App() {
 
   // if issue = 'all' then include every issue
   // else include only the issuee whose status matches the selected filter
-  const filteredIssues = issues.filter(
-    (issue) => filter === "all" || issue.status === filter,
-  );
+  const filteredIssues = useMemo(() => {
+    console.log("Filtering Issues");
+
+    return issues.filter(
+      issue => filter === "all" || issue.status === filter
+    )
+  }, [issues, filter])
+
 
   function resolveIssue(id: number) {
     if (resolveMutation.isPending) return;
@@ -71,7 +85,7 @@ function App() {
       <CounterDemo />
       <p>{isOnline ? "✅ Online" : "❌ Disconnected"}</p>
       <div>
-        <IssueFilter filter={filter} onFilterChange={value => dispatch(setFilter(value))} />
+        <IssueFilter filter={filter} onFilterChange={handleFilterChange} />
       </div>
 
       {loading && <p>Loading issues...</p>}

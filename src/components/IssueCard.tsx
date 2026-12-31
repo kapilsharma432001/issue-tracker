@@ -8,6 +8,7 @@ interface IssueCardProps{
 }
 
 function IssueCard({issue, onResolve, resolvingId}: IssueCardProps) {
+    console.log("IssueCard rendered", issue.id)
     return (
         <div>
             <h3>
