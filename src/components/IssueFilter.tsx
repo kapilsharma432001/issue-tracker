@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { IssueFilter as FilterType } from "../types/issue";
 
 interface IssueFilterProps{
@@ -6,6 +7,7 @@ interface IssueFilterProps{
 }
 
 function IssueFilter({filter, onFilterChange}: IssueFilterProps ){
+    console.log("IssueFilter rendered !!")
     return (
         <div>
             <button aria-pressed={filter === "all"} onClick={() => onFilterChange("all")}>All</button>
@@ -14,4 +16,4 @@ function IssueFilter({filter, onFilterChange}: IssueFilterProps ){
         </div>
     );
 }
-export default IssueFilter;
+export default memo(IssueFilter);

@@ -18,6 +18,7 @@ function IssueForm({
     error
 }: IssueFormProps) {
     const inputRef = useRef<HTMLInputElement>(null);
+    console.log("IssueForm rendered")
     return (
         <form onSubmit = {onSubmit} >
             <label htmlFor="issue-title">Issue Title: </label>
